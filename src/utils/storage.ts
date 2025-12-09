@@ -111,7 +111,7 @@ export const saveVideo = (video: Omit<Video, 'id' | 'views' | 'likes' | 'comment
     views: 0,
     likes: [],
     comments: [],
-    uploadDate: new Date().toISOString().split('T')[0],
+    uploadDate: new Date().toISOString(),
   };
   videos.unshift(newVideo);
   localStorage.setItem(KEYS.VIDEOS, JSON.stringify(videos));
