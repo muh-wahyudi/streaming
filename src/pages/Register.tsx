@@ -4,7 +4,7 @@ import { Mail, Lock, Eye, EyeOff, User, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { register } from '@/utils/auth';
+import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
 const Register = () => {
@@ -16,6 +16,7 @@ const Register = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { signUp } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,21 +30,38 @@ const Register = () => {
       return;
     }
 
+    if (username.length < 3) {
+      toast({
+        title: 'Invalid Username',
+        description: 'Username must be at least 3 characters.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (password.length < 6) {
+      toast({
+        title: 'Weak Password',
+        description: 'Password must be at least 6 characters.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsLoading(true);
 
-    const result = register(username, email, password);
+    const { error } = await signUp(email, password, username);
     
-    if (result.success) {
+    if (!error) {
       toast({
         title: 'Account Created!',
         description: 'Welcome to StreamVault. You are now logged in.',
       });
-      window.dispatchEvent(new Event('storage'));
       navigate('/');
     } else {
       toast({
         title: 'Registration Failed',
-        description: result.error,
+        description: error,
         variant: 'destructive',
       });
     }
