@@ -1,9 +1,9 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { Search, Menu, X, User, LogOut, LayoutDashboard, Play } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Search, Menu, X, User, LogOut, LayoutDashboard, Play, Bell, History, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getUser, isAuthenticated, logout } from '@/utils/auth';
+import { useAuth } from '@/hooks/useAuth';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,20 +15,8 @@ import {
 const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [user, setUser] = useState<ReturnType<typeof getUser>>(null);
   const navigate = useNavigate();
-  const location = useLocation();
-
-  useEffect(() => {
-    const checkAuth = () => {
-      setIsLoggedIn(isAuthenticated());
-      setUser(getUser());
-    };
-    checkAuth();
-    window.addEventListener('storage', checkAuth);
-    return () => window.removeEventListener('storage', checkAuth);
-  }, [location]);
+  const { user, profile, signOut } = useAuth();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,12 +26,9 @@ const Navbar = () => {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    setIsLoggedIn(false);
-    setUser(null);
+  const handleLogout = async () => {
+    await signOut();
     navigate('/');
-    window.dispatchEvent(new Event('storage'));
   };
 
   return (
@@ -82,30 +67,67 @@ const Navbar = () => {
 
           {/* Auth Buttons */}
           <div className="hidden md:flex items-center gap-3">
-            {isLoggedIn && user ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="flex items-center gap-2 hover:bg-secondary">
-                    <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-                      <User className="w-4 h-4 text-primary" />
-                    </div>
-                    <span className="text-foreground">{user.username}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 bg-card border-border">
-                  <DropdownMenuItem asChild>
-                    <Link to="/dashboard" className="flex items-center gap-2 cursor-pointer">
-                      <LayoutDashboard className="w-4 h-4" />
-                      Dashboard
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Logout
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            {user && profile ? (
+              <>
+                {/* Quick Actions */}
+                <Button variant="ghost" size="icon" asChild className="text-muted-foreground hover:text-foreground">
+                  <Link to="/dashboard/history">
+                    <History className="w-5 h-5" />
+                  </Link>
+                </Button>
+                <Button variant="ghost" size="icon" asChild className="text-muted-foreground hover:text-foreground">
+                  <Link to="/dashboard/watch-later">
+                    <Clock className="w-5 h-5" />
+                  </Link>
+                </Button>
+                <Button variant="ghost" size="icon" asChild className="text-muted-foreground hover:text-foreground relative">
+                  <Link to="/dashboard/notifications">
+                    <Bell className="w-5 h-5" />
+                  </Link>
+                </Button>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="flex items-center gap-2 hover:bg-secondary">
+                      <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+                        <User className="w-4 h-4 text-primary" />
+                      </div>
+                      <span className="text-foreground">{profile.username}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48 bg-card border-border">
+                    <DropdownMenuItem asChild>
+                      <Link to="/dashboard" className="flex items-center gap-2 cursor-pointer">
+                        <LayoutDashboard className="w-4 h-4" />
+                        Dashboard
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/dashboard/history" className="flex items-center gap-2 cursor-pointer">
+                        <History className="w-4 h-4" />
+                        Watch History
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/dashboard/watch-later" className="flex items-center gap-2 cursor-pointer">
+                        <Clock className="w-4 h-4" />
+                        Watch Later
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/dashboard/notifications" className="flex items-center gap-2 cursor-pointer">
+                        <Bell className="w-4 h-4" />
+                        Notifications
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Logout
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
             ) : (
               <>
                 <Button variant="ghost" asChild className="text-foreground hover:text-primary hover:bg-secondary">
@@ -159,7 +181,7 @@ const Navbar = () => {
               >
                 Categories
               </Link>
-              {isLoggedIn && user ? (
+              {user && profile ? (
                 <>
                   <Link
                     to="/dashboard"
@@ -167,6 +189,27 @@ const Navbar = () => {
                     onClick={() => setIsMenuOpen(false)}
                   >
                     Dashboard
+                  </Link>
+                  <Link
+                    to="/dashboard/history"
+                    className="px-4 py-2 text-foreground hover:bg-secondary rounded-lg transition-colors"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    Watch History
+                  </Link>
+                  <Link
+                    to="/dashboard/watch-later"
+                    className="px-4 py-2 text-foreground hover:bg-secondary rounded-lg transition-colors"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    Watch Later
+                  </Link>
+                  <Link
+                    to="/dashboard/notifications"
+                    className="px-4 py-2 text-foreground hover:bg-secondary rounded-lg transition-colors"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    Notifications
                   </Link>
                   <button
                     onClick={() => {

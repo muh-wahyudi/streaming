@@ -1,30 +1,37 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Upload, 
   Video, 
   Users, 
   Settings,
-  LogOut 
+  LogOut,
+  History,
+  Clock,
+  Bell,
+  BarChart3
 } from 'lucide-react';
-import { logout } from '@/utils/auth';
-import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 
 const DashboardMenu = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { signOut } = useAuth();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await signOut();
     navigate('/');
-    window.dispatchEvent(new Event('storage'));
   };
 
   const menuItems = [
     { icon: LayoutDashboard, label: 'Overview', path: '/dashboard' },
     { icon: Upload, label: 'Upload Video', path: '/upload' },
     { icon: Video, label: 'My Videos', path: '/dashboard/videos' },
+    { icon: BarChart3, label: 'Analytics', path: '/dashboard/analytics' },
     { icon: Users, label: 'Subscriptions', path: '/dashboard/subscriptions' },
+    { icon: History, label: 'Watch History', path: '/dashboard/history' },
+    { icon: Clock, label: 'Watch Later', path: '/dashboard/watch-later' },
+    { icon: Bell, label: 'Notifications', path: '/dashboard/notifications' },
     { icon: Settings, label: 'Settings', path: '/dashboard/settings' },
   ];
 

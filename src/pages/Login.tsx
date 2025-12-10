@@ -4,7 +4,7 @@ import { Mail, Lock, Eye, EyeOff, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { login } from '@/utils/auth';
+import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
 const Login = () => {
@@ -15,6 +15,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const { signIn } = useAuth();
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
 
@@ -22,19 +23,18 @@ const Login = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    const result = login(email, password);
+    const { error } = await signIn(email, password);
     
-    if (result.success) {
+    if (!error) {
       toast({
         title: 'Welcome back!',
         description: 'You have successfully logged in.',
       });
-      window.dispatchEvent(new Event('storage'));
       navigate(from, { replace: true });
     } else {
       toast({
         title: 'Login Failed',
-        description: result.error,
+        description: error,
         variant: 'destructive',
       });
     }
